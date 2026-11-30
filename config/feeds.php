@@ -20,9 +20,9 @@ return [
             'url' => 'https://tuoitre.vn/rss/kinh-doanh.rss',
         ],
         [
-            'name' => 'Dân Trí',
+            'name' => 'Thanh Nien',
             'category_slug' => 'the-thao',
-            'url' => 'https://dantri.com.vn/rss/the-thao.rss',
+            'url' => 'https://thanhnien.vn/rss/the-thao.rss',
         ],
         [
             'name' => 'VnExpress',

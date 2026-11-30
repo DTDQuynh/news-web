@@ -11,6 +11,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\SavedPostController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\RssSourceController;
+use App\Http\Controllers\Admin\TagController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/bai-viet/{post:slug}', [PostController::class, 'show'])->name('posts.show');
@@ -56,9 +58,19 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'admin'])
     ->group(function () {
-        Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
-        Route::get('comments', [AdminCommentController::class, 'index'])->name('comments.index');
+        Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+
+        Route::post('rss-sources/test-crawl', [RssSourceController::class, 'testCrawl'])->name('rss-sources.test-crawl');
+        Route::resource('rss-sources', RssSourceController::class)->except(['show']);
+
         Route::resource('categories', AdminCategoryController::class)->except(['show']);
+        Route::resource('tags', TagController::class)->except(['create', 'show', 'edit']);
+
         Route::post('posts/fetch-rss', [AdminPostController::class, 'fetchRss'])->name('posts.fetch-rss');
+        Route::patch('posts/{post}/approve', [AdminPostController::class, 'approve'])->name('posts.approve');
+        Route::patch('posts/{post}/reject', [AdminPostController::class, 'reject'])->name('posts.reject');
+        Route::patch('posts/{post}/badge', [AdminPostController::class, 'toggleBadge'])->name('posts.badge');
         Route::resource('posts', AdminPostController::class)->except(['show']);
+
+        Route::resource('comments', AdminCommentController::class)->only(['index', 'destroy']);
     });

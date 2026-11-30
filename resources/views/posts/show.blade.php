@@ -59,7 +59,29 @@
         </div>
 
         <div class="article-page__content" data-article-content>{!! $post->content !!}</div>
+        <div class="article-page__source-box my-4 p-3 bg-light rounded border-start border-4 border-primary">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <p class="mb-0 text-dark small">
+                    <i class="fa-solid fa-newspaper me-1 text-primary"></i>
+                    <strong>Nguồn tin:</strong>
+                    <span class="fw-semibold">
+                        {{ $post->rss_source ?: 'Ban biên tập ' . config('app.name', 'NewsWeb') }}
+                    </span>
 
+                    
+                </p>
+
+                @if ($post->original_link)
+                    <a href="{{ $post->original_link }}"
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        class="btn btn-sm btn-outline-primary">
+                        Xem bài viết gốc
+                        <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                    </a>
+                @endif
+            </div>
+        </div>
         <div class="article-page__toolbar">
             <div class="article-page__toolbar-main">
                 <a

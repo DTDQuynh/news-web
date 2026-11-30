@@ -22,6 +22,33 @@
     </div>
 </div>
 
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link {{ $status === 'all' ? 'active fw-bold' : '' }}"
+           href="{{ route('admin.posts.index', ['status' => 'all']) }}">
+            Tất cả ({{ $counts['all'] }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-warning {{ $status === 'pending' ? 'active fw-bold' : '' }}"
+           href="{{ route('admin.posts.index', ['status' => 'pending']) }}">
+            Chờ duyệt ({{ $counts['pending'] }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-success {{ $status === 'published' ? 'active fw-bold' : '' }}"
+           href="{{ route('admin.posts.index', ['status' => 'published']) }}">
+            Đã xuất bản ({{ $counts['published'] }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-danger {{ $status === 'rejected' ? 'active fw-bold' : '' }}"
+           href="{{ route('admin.posts.index', ['status' => 'rejected']) }}">
+            Từ chối ({{ $counts['rejected'] }})
+        </a>
+    </li>
+</ul>
+
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -32,9 +59,9 @@
                     <th>Tiêu đề</th>
                     <th style="width: 140px;">Danh mục</th>
                     <th style="width: 130px;">Tác giả</th>
-                    <th class="text-center" style="width: 110px;">Trạng thái</th>
+                    <th class="text-center" style="width: 130px;">Trạng thái</th>
                     <th class="text-center" style="width: 90px;">Lượt xem</th>
-                    <th class="text-end" style="width: 140px;">Thao tác</th>
+                    <th class="text-end" style="width: 180px;">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
@@ -63,17 +90,54 @@
                         <td>{{ $post->category->name ?? '—' }}</td>
                         <td class="small">{{ $post->user->name ?? 'Hệ thống' }}</td>
                         <td class="text-center">
-                            @if ($post->is_published)
-                                <span class="badge bg-success">Xuất bản</span>
+                            @if ($post->status === 'published')
+                                <span class="badge bg-success">Đã duyệt</span>
+                            @elseif ($post->status === 'pending')
+                                <span class="badge bg-warning text-dark">Chờ duyệt</span>
                             @else
-                                <span class="badge bg-secondary">Bản nháp</span>
+                                <span class="badge bg-danger" title="{{ $post->rejected_reason }}">Từ chối</span>
                             @endif
+
+                            <div class="mt-1">
+                                <form action="{{ route('admin.posts.badge', $post) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="type" value="featured">
+                                    <button type="submit"
+                                            class="btn btn-sm py-0 px-1 {{ $post->is_featured ? 'btn-warning' : 'btn-outline-secondary' }}"
+                                            title="Tin nổi bật">
+                                        <i class="fa-solid fa-star"></i>
+                                    </button>
+                                </form>
+
+                                <form action="{{ route('admin.posts.badge', $post) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="type" value="breaking">
+                                    <button type="submit"
+                                            class="btn btn-sm py-0 px-1 {{ $post->is_breaking ? 'btn-danger' : 'btn-outline-secondary' }}"
+                                            title="Tin nóng">
+                                        <i class="fa-solid fa-fire"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                         <td class="text-center">{{ number_format($post->views_count, 0, ',', '.') }}</td>
                         <td class="text-end">
+                            @if ($post->status === 'pending')
+                                <form action="{{ route('admin.posts.approve', $post) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-sm btn-success" title="Duyệt đăng bài">
+                                        <i class="fa-solid fa-check"></i>
+                                    </button>
+                                </form>
+                            @endif
+
                             <a href="{{ route('admin.posts.edit', $post) }}" class="btn btn-sm btn-outline-primary">
                                 Sửa
                             </a>
+
                             <form action="{{ route('admin.posts.destroy', $post) }}"
                                   method="POST"
                                   class="d-inline"

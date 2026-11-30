@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     @stack('styles')
 </head>
+
 <body class="bg-light">
     <div class="container-fluid">
         <div class="row min-vh-100">
@@ -40,6 +41,12 @@
                         <a href="{{ route('admin.comments.index') }}"
                            class="nav-link text-white {{ request()->routeIs('admin.comments.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-comments me-2"></i>Bình luận
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('admin.rss-sources.index') }}"
+                           class="nav-link text-white {{ request()->routeIs('admin.rss-sources.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-rss me-2"></i>Nguồn tin RSS
                         </a>
                     </li>
                 </ul>

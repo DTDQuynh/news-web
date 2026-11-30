@@ -2,26 +2,43 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Jobs\ProcessRssFeedJob;
+use App\Models\RssSource;
+use App\Models\Tag;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePostRequest;
 use App\Http\Requests\Admin\UpdatePostRequest;
 use App\Models\Category;
 use App\Models\Post;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PostController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $posts = Post::with(['category', 'user'])
-            ->latest('id')
-            ->paginate(10);
+       $status = $request->query('status', 'all');
 
-        return view('admin.posts.index', compact('posts'));
+       $posts = Post::with(['category', 'tags'])
+        ->when($status !== 'all', fn ($query) => $query->where('status', $status))
+        ->latest()
+        ->paginate(10)
+        ->withQueryString();
+
+       $counts = [
+        'all' => Post::count(),
+        'pending' => Post::where('status', 'pending')->count(),
+        'published' => Post::where('status', 'published')->count(),
+        'rejected' => Post::where('status', 'rejected')->count(),
+    ];
+
+        return view('admin.posts.index', compact('posts', 'counts', 'status'));
     }
 
     public function create(): View
@@ -40,27 +57,30 @@ class PostController extends Controller
             ? Str::slug($data['slug'])
             : Str::slug($data['title']);
 
+        $imageUrl = null;
+        if ($request->hasFile('thumbnail')) {
+            $path = $request->file('thumbnail')->store('posts', 'public');
+            $imageUrl = Storage::url($path);
+        }
+
         $payload = [
             'category_id' => $data['category_id'],
             'user_id' => $request->user()->id,
             'title' => $data['title'],
-            'slug' => $this->uniqueSlug($slugBase),
             'summary' => $data['summary'] ?? null,
             'content' => $data['content'],
             'is_published' => $isPublished,
             'published_at' => $isPublished ? now() : null,
+            'image_url' => $imageUrl,
         ];
 
-        if ($request->hasFile('thumbnail')) {
-            $path = $request->file('thumbnail')->store('posts', 'public');
-            $payload['image_url'] = Storage::url($path);
-        }
+        $post = $this->createWithUniqueSlug($payload, $slugBase);
 
-        Post::create($payload);
+        $post->tags()->sync($request->input('tags', []));
 
         return redirect()
-            ->route('admin.posts.index')
-            ->with('success', 'Đã thêm bài viết mới.');
+           ->route('admin.posts.index')
+           ->with('success', 'Đã thêm bài viết mới.');
     }
 
     public function edit(Post $post): View
@@ -97,6 +117,8 @@ class PostController extends Controller
 
         $post->update($payload);
 
+        $post->tags()->sync($request->input('tags', []));
+
         return redirect()
             ->route('admin.posts.index')
             ->with('success', 'Đã cập nhật bài viết.');
@@ -113,21 +135,46 @@ class PostController extends Controller
     }
 
     public function fetchRss(): RedirectResponse
-    {
-        $exitCode = Artisan::call('news:fetch-rss', ['--limit' => 5]);
+   {
+        $sources = RssSource::where('is_active', true)->get();
 
-        if ($exitCode !== 0) {
-            return redirect()
-                ->route('admin.posts.index')
-                ->with('error', 'Không thể lấy tin RSS. Vui lòng kiểm tra lại cấu hình nguồn.');
+        if ($sources->isEmpty()) {
+            return redirect()->back()->with('error', 'Chưa có nguồn tin RSS nào hoạt động trong CSDL.');
         }
 
-        $lines = array_filter(array_map('trim', explode("\n", trim(Artisan::output()))));
-        $summary = end($lines) ?: 'Đã cập nhật tin tức từ RSS.';
+        foreach ($sources as $source) {
+            ProcessRssFeedJob::dispatch($source, 15);
+        }
 
-        return redirect()
-            ->route('admin.posts.index')
-            ->with('success', $summary);
+        return redirect()->route('admin.posts.index')
+            ->with('success', 'Đã gửi yêu cầu cào tin vào hàng đợi xử lý ngầm. Các bài viết mới sẽ tự động xuất hiện sau vài giây.');
+    }
+
+    private function createWithUniqueSlug(array $payload, string $baseSlug): Post
+    {
+        $attempts = 0;
+
+        while ($attempts < 5) {
+            try {
+                return DB::transaction(function () use ($payload, $baseSlug, $attempts): Post {
+                    $candidate = $attempts === 0
+                        ? $this->uniqueSlug($baseSlug)
+                        : $this->uniqueSlug($baseSlug . '-' . Str::lower(Str::random(4)));
+
+                    return Post::create([
+                        ...$payload,
+                        'slug' => $candidate,
+                    ]);
+                });
+            } catch (UniqueConstraintViolationException $e) {
+                $attempts++;
+                if ($attempts >= 5) {
+                    throw $e;
+                }
+            }
+        }
+
+        throw new \RuntimeException('Không thể tạo slug duy nhất cho bài viết.');
     }
 
     private function uniqueSlug(string $baseSlug, ?int $ignoreId = null): string
@@ -156,4 +203,50 @@ class PostController extends Controller
         $relativePath = Str::after($imageUrl, '/storage/');
         Storage::disk('public')->delete($relativePath);
     }
+
+    public function approve(Post $post): RedirectResponse
+    {
+        $post->update([
+            'status' => 'published',
+            'is_published' => true,
+            'published_at' => $post->published_at ?? now(),
+            'rejected_reason' => null,
+        ]);
+
+        return back()->with('status', "Đã phê duyệt và xuất bản bài viết: {$post->title}");
+    }
+
+    public function reject(Request $request, Post $post): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500',
+        ]);
+
+        $post->update([
+            'status' => 'rejected',
+            'is_published' => false,
+            'rejected_reason' => $validated['reason'],
+        ]);
+
+        return back()->with('status', 'Đã từ chối bài viết.');
+    }
+
+    public function toggleBadge(Request $request, Post $post): RedirectResponse
+    {
+        $type = $request->input('type');
+
+        if ($type === 'featured') {
+           $post->update(['is_featured' => ! $post->is_featured]);
+           $message = $post->is_featured ? 'Đã gán nhãn tin nổi bật.' : 'Đã bỏ nhãn tin nổi bật.';
+        } elseif ($type === 'breaking') {
+           $post->update(['is_breaking' => ! $post->is_breaking]);
+           $message = $post->is_breaking ? 'Đã gán nhãn tin nóng.' : 'Đã bỏ nhãn tin nóng.';
+        } else {
+           return back();
+        }
+
+          return back()->with('status', $message);
+    }
+
+
 }
