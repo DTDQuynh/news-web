@@ -90,7 +90,7 @@
                                 class="form-select @error('status') is-invalid @enderror"
                                 required>
                             <option value="published" @selected(old('status', 'published') === 'published')>Xuất bản ngay</option>
-                            <option value="draft" @selected(old('status') === 'draft')>Lưu bản nháp</option>
+                            <option value="pending" @selected(old('status') === 'pending')>Lưu bản nháp</option>
                         </select>
                         @error('status')
                             <div class="invalid-feedback">{{ $message }}</div>

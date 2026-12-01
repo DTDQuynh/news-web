@@ -53,6 +53,10 @@ class PostController extends Controller
     {
         $data = $request->validated();
 
+        $status =in_array($data['status'] ?? '', ['pending', 'published', 'rejected'])
+            ? $data['status']
+            : 'pending';
+
         $isPublished = $data['status'] === 'published';
         $slugBase = filled($data['slug'] ?? null)
             ? Str::slug($data['slug'])
@@ -70,6 +74,7 @@ class PostController extends Controller
             'title' => $data['title'],
             'summary' => $data['summary'] ?? null,
             'content' => $data['content'],
+            'status'=> $status,
             'is_published' => $isPublished,
             'published_at' => $isPublished ? now() : null,
             'image_url' => $imageUrl,
@@ -79,9 +84,13 @@ class PostController extends Controller
 
         $post->tags()->sync($request->input('tags', []));
 
+        $message = ($status === 'pending') 
+        ? 'Đã lưu bài viết vào chờ duyệt.' 
+        : 'Đã xuất bản bài viết thành công.';
+
         return redirect()
            ->route('admin.posts.index')
-           ->with('success', 'Đã thêm bài viết mới.');
+           ->with('success', $message);
     }
 
     public function edit(Post $post): View
