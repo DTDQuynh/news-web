@@ -15,38 +15,38 @@
         <div class="row min-vh-100">
             <aside class="col-md-3 col-lg-2 bg-dark text-white p-3 d-flex flex-column">
                 <a href="{{ route('admin.dashboard') }}" class="text-white text-decoration-none fw-bold fs-5 mb-4">
-                    <i class="fa-solid fa-newspaper text-primary me-2"></i>Quản trị
+                    Quản trị
                 </a>
 
                 <ul class="nav nav-pills flex-column gap-1 mb-auto">
                     <li class="nav-item">
                         <a href="{{ route('admin.dashboard') }}"
                            class="nav-link text-white {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                            <i class="fa-solid fa-gauge me-2"></i>Tổng quan
+                            Tổng quan
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="{{ route('admin.categories.index') }}"
                            class="nav-link text-white {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-folder me-2"></i>Danh mục
+                            Danh mục
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="{{ route('admin.posts.index') }}"
                            class="nav-link text-white {{ request()->routeIs('admin.posts.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-file-lines me-2"></i>Bài viết
+                            Bài viết
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="{{ route('admin.comments.index') }}"
                            class="nav-link text-white {{ request()->routeIs('admin.comments.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-comments me-2"></i>Bình luận
+                            Bình luận
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="{{ route('admin.rss-sources.index') }}"
                            class="nav-link text-white {{ request()->routeIs('admin.rss-sources.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-rss me-2"></i>Nguồn tin RSS
+                            Nguồn tin RSS
                         </a>
                     </li>
                 </ul>

@@ -125,7 +125,7 @@
         <div class="card border-0 shadow-sm bg-white">
             <div class="card-body p-4">
                 <h6 class="fw-bold text-success mb-3">
-                    <i class="fa-solid fa-vial me-1"></i> Chạy thử (Test Crawl) bài viết
+                     Chạy thử bài viết
                 </h6>
                 <div class="mb-3">
                     <label class="form-label small">Nhập URL bài viết mẫu</label>
@@ -135,7 +135,7 @@
                            placeholder="https://vnexpress.net/...">
                 </div>
                 <button type="button" id="btn_test_crawl" class="btn btn-sm btn-outline-success w-100 mb-3" onclick="runTestCrawl()">
-                    <i class="fa-solid fa-play me-1"></i> Bóc tách thử
+                     Bóc tách thử
                 </button>
                 <div id="test_result" class="border rounded p-3 bg-light d-none">
                     <h6 class="fw-bold text-dark small" id="res_title"></h6>

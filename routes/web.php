@@ -72,5 +72,9 @@ Route::prefix('admin')
         Route::patch('posts/{post}/badge', [AdminPostController::class, 'toggleBadge'])->name('posts.badge');
         Route::resource('posts', AdminPostController::class)->except(['show']);
 
+        Route::patch('/admin/posts/{id}/reject', [App\Http\Controllers\Admin\PostController::class, 'reject']) ->name('admin.posts.reject');
+        
         Route::resource('comments', AdminCommentController::class)->only(['index', 'destroy']);
     });
+
+Route::patch('/admin/posts/{post}/restore', [App\Http\Controllers\Admin\PostController::class, 'restore']) ->name('admin.posts.restore');

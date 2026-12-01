@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Quản lý Nguồn tin RSS')
-@section('heading', 'Quản lý Nguồn tin RSS')
+@section('title', 'Quản lý nguồn tin RSS')
+@section('heading', 'Quản lý nguồn tin RSS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -16,7 +16,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th style="width: 60px;">ID</th>
+                    <th style="width: 60px;">STT</th>
                     <th>Tên nguồn báo</th>
                     <th>Chuyên mục</th>
                     <th>URL Feed</th>
@@ -28,7 +28,7 @@
             <tbody>
                 @forelse ($sources as $source)
                     <tr>
-                        <td>{{ $source->id }}</td>
+                        <td>{{ $sources->total() - ($sources->currentPage() - 1) * $sources->perPage() - $loop->index }}</td>
                         <td class="fw-semibold">{{ $source->name }}</td>
                         <td>{{ $source->category->name ?? '—' }}</td>
                         <td>

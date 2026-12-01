@@ -108,12 +108,12 @@
                     </div>
 
                     <h6 class="fw-bold mt-4 mb-3 text-primary border-bottom pb-2">
-                        <i class="fa-solid fa-code me-1"></i> Cấu hình CSS Selectors
+                         Cấu hình CSS Selectors
                     </h6>
 
                     <div class="row mb-2">
                         <div class="col-md-6 mb-2">
-                            <label class="form-label small font-monospace">Title Selector</label>
+                            <label class="form-label small ">Selector Tiêu đề</label>
                             <input type="text"
                                    name="title_selector"
                                    class="form-control form-control-sm"
@@ -122,7 +122,7 @@
                         </div>
 
                         <div class="col-md-6 mb-2">
-                            <label class="form-label small font-monospace">Summary Selector</label>
+                            <label class="form-label small ">Selector Tóm tắt</label>
                             <input type="text"
                                    name="summary_selector"
                                    class="form-control form-control-sm"
@@ -133,7 +133,7 @@
 
                     <div class="row mb-2">
                         <div class="col-md-6 mb-2">
-                            <label class="form-label small font-monospace">Content Selector</label>
+                            <label class="form-label small ">Selector Nội dung</label>
                             <input type="text"
                                    name="content_selector"
                                    class="form-control form-control-sm"
@@ -142,7 +142,7 @@
                         </div>
 
                         <div class="col-md-6 mb-2">
-                            <label class="form-label small font-monospace">Image Selector</label>
+                            <label class="form-label small ">Selector Hình ảnh</label>
                             <input type="text"
                                    name="image_selector"
                                    class="form-control form-control-sm"
@@ -152,7 +152,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small font-monospace">Strip Selectors</label>
+                        <label class="form-label small ">Danh sách các khối rác cần loại bỏ (cách nhau dấu phẩy)</label>
                         <input type="text"
                                name="strip_selectors"
                                class="form-control form-control-sm"

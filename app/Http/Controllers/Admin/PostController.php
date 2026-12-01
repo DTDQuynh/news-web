@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Jobs\ProcessRssFeedJob;
 use App\Models\RssSource;
 use App\Models\Tag;
+use App\Models\Category;
+use App\Models\Post;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePostRequest;
 use App\Http\Requests\Admin\UpdatePostRequest;
-use App\Models\Category;
-use App\Models\Post;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,24 +21,25 @@ use Illuminate\View\View;
 
 class PostController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-       $status = $request->query('status', 'all');
+        $status = $request->query('status','all');
 
-       $posts = Post::with(['category', 'tags'])
-        ->when($status !== 'all', fn ($query) => $query->where('status', $status))
-        ->latest()
-        ->paginate(10)
-        ->withQueryString();
+        $counts=[
+            'all'=> Post::count(),
+            'published'=>Post::where('status','published')->count(),
+            'pending'=>Post::where('status','pending')->count(),
+            'rejected'=> Post::where('status','rejected')->count(),
+        ];
 
-       $counts = [
-        'all' => Post::count(),
-        'pending' => Post::where('status', 'pending')->count(),
-        'published' => Post::where('status', 'published')->count(),
-        'rejected' => Post::where('status', 'rejected')->count(),
-    ];
+        $query = Post::query();
 
-        return view('admin.posts.index', compact('posts', 'counts', 'status'));
+        if ($status!=='all'){
+            $query->where('status', $status);
+        }
+        $posts=$query->latest()->paginate(15);
+        
+        return view('admin.posts.index', compact('posts', 'status', 'counts'));
     }
 
     public function create(): View
@@ -142,12 +143,22 @@ class PostController extends Controller
             return redirect()->back()->with('error', 'Chưa có nguồn tin RSS nào hoạt động trong CSDL.');
         }
 
+        $countBefore = \App\Models\Post::count();
+
         foreach ($sources as $source) {
-            ProcessRssFeedJob::dispatch($source, 15);
+            ProcessRssFeedJob::dispatchSync($source, 15);
+        }
+
+        $countAfter = \App\Models\Post::count(); 
+        $newCount = $countAfter - $countBefore;
+
+        if ($newCount > 0) { 
+            return redirect()->route('admin.posts.index') 
+            ->with('success', "Cập nhật thành công! Đã cào và lưu thêm {$newCount} bài viết mới."); 
         }
 
         return redirect()->route('admin.posts.index')
-            ->with('success', 'Đã gửi yêu cầu cào tin vào hàng đợi xử lý ngầm. Các bài viết mới sẽ tự động xuất hiện sau vài giây.');
+            ->with('success', 'Đã cập nhật bài viết mới nhất');
     }
 
     private function createWithUniqueSlug(array $payload, string $baseSlug): Post
@@ -219,16 +230,26 @@ class PostController extends Controller
     public function reject(Request $request, Post $post): RedirectResponse
     {
         $validated = $request->validate([
-            'reason' => 'required|string|max:500',
+            'reason' => 'nullable|string|max:500',
         ]);
 
         $post->update([
             'status' => 'rejected',
             'is_published' => false,
-            'rejected_reason' => $validated['reason'],
+            'rejected_reason' => $validated['reason']?? null,
         ]);
 
-        return back()->with('status', 'Đã từ chối bài viết.');
+        return back()->with('success', 'Đã chuyển bài viết sang mục từ chối');
+    }
+
+    public function restore(Post $post): RedirectResponse
+    {
+
+        $post->update([
+            'status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Đã khôi phục bài viết sang mục chờ duyệt');
     }
 
     public function toggleBadge(Request $request, Post $post): RedirectResponse

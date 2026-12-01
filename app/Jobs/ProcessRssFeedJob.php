@@ -90,8 +90,7 @@ class ProcessRssFeedJob implements ShouldQueue
                     'image_url' => $this->extractImage($item, $rawDescription),
                     'rss_source' => $this->source->name,
                     'original_link' => Str::limit($originalLink, 500, ''),
-                    'is_published' => $isPublished,
-                    'published_at' => $isPublished ? $this->parseDate($pubDate) : null,
+                    'status'=>'pending',
                 ]);
 
                 $inserted++;

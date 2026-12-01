@@ -13,11 +13,11 @@
               onsubmit="const btn = this.querySelector('button'); btn.disabled = true; btn.innerHTML = '<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Đang cập nhật...';">
             @csrf
             <button type="submit" class="btn btn-outline-primary btn-sm">
-                <i class="fa-solid fa-rss me-1"></i> Cập nhật tin tức tự động
+                 Cập nhật tin tức tự động
             </button>
         </form>
         <a href="{{ route('admin.posts.create') }}" class="btn btn-primary btn-sm">
-            <i class="fa-solid fa-plus me-1"></i> Viết bài mới
+            + Viết bài mới
         </a>
     </div>
 </div>
@@ -54,7 +54,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th style="width: 60px;">ID</th>
+                    <th style="width: 60px;">STT</th>
                     <th style="width: 80px;">Ảnh</th>
                     <th>Tiêu đề</th>
                     <th style="width: 140px;">Danh mục</th>
@@ -67,7 +67,7 @@
             <tbody>
                 @forelse ($posts as $post)
                     <tr>
-                        <td>{{ $post->id }}</td>
+                        <td>{{ $posts->total() - (($posts->currentPage() - 1) * $posts->perPage() + $loop->index) }}</td>
                         <td>
                             @if ($post->image_url)
                                 <img src="{{ $post->image_url }}"
@@ -98,6 +98,7 @@
                                 <span class="badge bg-danger" title="{{ $post->rejected_reason }}">Từ chối</span>
                             @endif
 
+                            @if($post->status !=='rejected')
                             <div class="mt-1">
                                 <form action="{{ route('admin.posts.badge', $post) }}" method="POST" class="d-inline">
                                     @csrf
@@ -121,6 +122,8 @@
                                     </button>
                                 </form>
                             </div>
+                            @endif
+                            
                         </td>
                         <td class="text-center">{{ number_format($post->views_count, 0, ',', '.') }}</td>
                         <td class="text-end">
@@ -132,11 +135,33 @@
                                         <i class="fa-solid fa-check"></i>
                                     </button>
                                 </form>
+
+                                <form action="{{ route('admin.posts.reject', $post) }}" method="POST" class="d-inline"
+                                onsubmit="return confirm('Bạn chắc chắn muốn từ chối bài viết này?');">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Từ chối bài">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </form>
+                                
                             @endif
 
-                            <a href="{{ route('admin.posts.edit', $post) }}" class="btn btn-sm btn-outline-primary">
-                                Sửa
-                            </a>
+                            @if ($post->status === 'rejected')
+                                <form action="{{ route('admin.posts.restore', $post) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Khôi phục">
+                                        Khôi phục
+                                    </button>
+                                </form>
+                            @else
+                                <a href="{{ route('admin.posts.edit', $post) }}" class="btn btn-sm btn-outline-primary">
+                                    Sửa
+                                </a>
+                                
+                            @endif
+                            
 
                             <form action="{{ route('admin.posts.destroy', $post) }}"
                                   method="POST"
