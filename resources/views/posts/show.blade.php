@@ -142,7 +142,7 @@
                 class="article-page__comment-form"
                 data-comment-form
                 data-comment-authenticated="{{ auth()->check() ? 'true' : 'false' }}"
-                data-login-url="{{ route('login') }}"
+                 data-login-url="{{ route('login', ['return_to' => request()->getRequestUri()]) }}"
                 data-draft-key="comment-draft-{{ $post->id }}"
                 action="{{ route('comments.store', ['post' => $post->slug]) }}"
             >
