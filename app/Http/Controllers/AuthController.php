@@ -29,7 +29,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return $this->redirectAfterAuthentication($request);
     }
 
     public function register(Request $request): RedirectResponse
@@ -51,7 +51,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return $this->redirectAfterAuthentication($request);
     }
 
     public function logout(Request $request): RedirectResponse
