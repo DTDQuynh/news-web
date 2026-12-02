@@ -15,6 +15,11 @@
     <form method="POST" action="{{ route('register.store') }}" class="mt-6 space-y-4">
         @csrf
         <input type="hidden" name="_auth_panel" value="register">
+        <input
+            type="hidden"
+            name="return_to"
+            value="{{ old('return_to', request()->routeIs('login', 'register') ? request()->query('return_to', '') : request()->getRequestUri()) }}"
+        >
 
         <div>
             <label for="register-name" class="mb-1 block text-sm font-medium text-slate-700">
@@ -91,7 +96,7 @@
     <p class="mt-6 text-center text-sm text-slate-600">
         Đã có tài khoản?
         <a
-            href="{{ route('login') }}"
+            href="{{ route('login', ['return_to' => old('return_to', request()->query('return_to'))]) }}"
             data-auth-panel-show="login"
             class="font-medium text-blue-700 hover:underline"
         >
