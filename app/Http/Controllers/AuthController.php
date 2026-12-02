@@ -62,4 +62,21 @@ class AuthController extends Controller
 
         return redirect()->route('home');
     }
+    
+    private function redirectAfterAuthentication(Request $request): RedirectResponse
+    {
+        $returnTo = $request->input('return_to');
+
+        if (
+            is_string($returnTo)
+            && str_starts_with($returnTo, '/')
+            && ! str_starts_with($returnTo, '//')
+            && ! str_contains($returnTo, '\\')
+            && parse_url($returnTo, PHP_URL_HOST) === null
+        ) {
+            return redirect()->to($returnTo);
+        }
+
+        return redirect()->intended(route('home'));
+    }
 }
