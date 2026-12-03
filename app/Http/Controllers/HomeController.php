@@ -15,6 +15,8 @@ class HomeController extends Controller
             Post::query()
                 ->with('category')
                 ->published()
+                ->orderByDesc('is_breaking')
+                ->orderByDesc('is_featured')
                 ->orderByRaw('COALESCE(published_at, created_at) DESC')
                 ->orderByDesc('id'),
             null,

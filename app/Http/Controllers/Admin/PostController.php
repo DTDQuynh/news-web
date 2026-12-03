@@ -103,8 +103,10 @@ class PostController extends Controller
     public function update(UpdatePostRequest $request, Post $post): RedirectResponse
     {
         $data = $request->validated();
+        
+        $status = $data['status'] ?? $post->status;
+        $isPublished = ($status === 'published');
 
-        $isPublished = $data['status'] === 'published';
         $slugBase = filled($data['slug'] ?? null)
             ? Str::slug($data['slug'])
             : Str::slug($data['title']);
@@ -115,8 +117,14 @@ class PostController extends Controller
             'slug' => $this->uniqueSlug($slugBase, $post->id),
             'summary' => $data['summary'] ?? null,
             'content' => $data['content'],
+            'status' => $status,
             'is_published' => $isPublished,
             'published_at' => $isPublished ? ($post->published_at ?? now()) : null,
+            'rejected_reason' => ($status === 'rejected')
+                ? ($request->input('rejected_reason') ?? $post->rejected_reason)
+                : null,
+            'is_featured' => ($status === 'rejected') ? false : $request->has('is_featured'),
+            'is_breaking' => ($status === 'rejected') ? false : $request->has('is_breaking'),
         ];
 
         if ($request->hasFile('thumbnail')) {
@@ -129,6 +137,12 @@ class PostController extends Controller
 
         $post->tags()->sync($request->input('tags', []));
 
+        $messages = [
+            'pending' => 'Đã chuyển bài viết về danh sách Chờ duyệt.',
+            'published' => 'Đã duyệt và xuất bản bài viết thành công.',
+            'rejected' => 'Đã chuyển bài viết sang danh sách Từ chối.',
+        ];
+        
         return redirect()
             ->route('admin.posts.index')
             ->with('success', 'Đã cập nhật bài viết.');

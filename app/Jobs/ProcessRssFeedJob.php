@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use SimpleXMLElement;
 use Throwable;
+use Symfony\Component\DomCrawler\Crawler;
 
 class ProcessRssFeedJob implements ShouldQueue
 {
@@ -80,13 +81,18 @@ class ProcessRssFeedJob implements ShouldQueue
                 $cleanText = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode($rawDescription, ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
                 $isPublished = $this->source->publish_mode === 'auto';
 
+                $fullContent = $this->fetchFullContent($originalLink, $this->source->name);
+                $finalContent = $fullContent !== ''
+                    ? $fullContent
+                    : $this->sanitizeHtml($rawDescription, $cleanText);
+
                 Post::create([
                     'category_id' => $this->source->category_id,
                     'user_id' => $defaultUserId,
                     'title' => Str::limit($title, 250, ''),
                     'slug' => $this->generateUniqueSlug($title),
                     'summary' => Str::limit($cleanText, 480),
-                    'content' => $this->sanitizeHtml($rawDescription, $cleanText),
+                    'content' => $fullContent,
                     'image_url' => $this->extractImage($item, $rawDescription),
                     'rss_source' => $this->source->name,
                     'original_link' => Str::limit($originalLink, 500, ''),
@@ -100,6 +106,96 @@ class ProcessRssFeedJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::error("Loi cao tin nguon {$this->source->name}: " . $e->getMessage());
         }
+    }
+    private function fetchFullContent(string $url, string $rssSource): string
+    {
+        try {
+            $response = Http::withoutVerifying()
+                ->timeout(15)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                ])
+                ->get($url);
+
+            if ($response->failed()) {
+                return '';
+            }
+
+            $html = $response->body();
+            $crawler = new Crawler($html);
+
+            // Ưu tiên selector cấu hình trong Admin RssSource, nếu trống dùng mặc định theo domain
+            $selector = trim((string) ($this->source->content_selector ?? ''));
+            if ($selector === '') {
+                $selector = 'article';
+                if (str_contains($url, 'vnexpress.net')) {
+                    $selector = 'article.fck_detail';
+                } elseif (str_contains($url, 'tuoitre.vn')) {
+                    $selector = 'div.detail-content';
+                } elseif (str_contains($url, 'thanhnien.vn')) {
+                    $selector = 'div.detail-c-content';
+                } elseif (str_contains($url, 'nhandan.vn')) {
+                    $selector = 'div.article_body';
+                }
+            }
+
+            if ($crawler->filter($selector)->count() > 0) {
+                $contentHtml = '';
+                $crawler->filter($selector)->each(function (Crawler $node) use (&$contentHtml): void {
+                    $contentHtml .= $node->html() . "\n";
+                });
+
+                
+
+                if ($crawler->filter($selector)->count() > 0) 
+                    {
+                        $contentHtml = '';
+                        $crawler->filter($selector)->each(function (Crawler $node) use (&$contentHtml): void {
+                            $contentHtml .= $node->html() . "\n";
+                        });
+                    return $this->cleanArticleHtml($contentHtml, $url);
+                    }
+            }
+        } catch (Throwable $e) {
+            Log::error("Lỗi cào bài gốc từ {$url}: " . $e->getMessage());
+        }
+
+        return '';
+    }
+
+    
+     //Hàm sửa đường dẫn ảnh tương đối và ảnh lazy-load 
+     
+    private function processArticleImages(string $html, string $baseUrl): string
+    {
+        $parsedUrl = parse_url($baseUrl);
+        $domain = ($parsedUrl['scheme'] ?? 'https') . '://' . ($parsedUrl['host'] ?? '');
+
+        
+        $html = preg_replace('/<img([^>]*?)\ssrc=["\'][^"\']*["\']([^>]*?(?:data-src|data-original)=)/i', '<img$1$2', $html) ?? $html;
+
+        
+        $html = preg_replace('/<img([^>]+)data-src=["\']([^"\']+)["\']/i', '<img$1src="$2"', $html) ?? $html;
+        $html = preg_replace('/<img([^>]+)data-original=["\']([^"\']+)["\']/i', '<img$1src="$2"', $html) ?? $html;
+
+        // 3. CHUYỂN ĐƯỜNG DẪN ẢNH TƯƠNG ĐỐI THÀNH TUYỆT ĐỐI
+        
+        $html = preg_replace('/src=["\']\/(?!\/)/i', 'src="' . $domain . '/', $html) ?? $html;
+
+        return $html;
+    }
+
+    
+     //Hàm làm sạch HTML nhưng GIỮ LẠI thẻ cách dòng <p>, <br> và thẻ ảnh <img>, <figure>
+     
+    private function cleanArticleHtml(string $html): string
+    {
+        
+
+       
+        $allowedTags = '<p><br><img><figure><figcaption><h2><h3><h4><strong><b><em><i><ul><ol><li><div>';
+
+        return strip_tags($html, $allowedTags);
     }
 
     private function extractImage(SimpleXMLElement $item, string $rawHtml): ?string
@@ -117,9 +213,9 @@ class ProcessRssFeedJob implements ShouldQueue
 
     private function sanitizeHtml(string $rawHtml, string $fallbackText): string
     {
-        $cleanHtml = strip_tags($rawHtml, '<p><br><strong><em><b><i>');
+        $cleanHtml = $this->cleanArticleHtml($rawHtml);
 
-        return trim($cleanHtml) ?: '<p>' . e($fallbackText) . '</p>';
+        return $cleanHtml !== '' ? $cleanHtml : '<p>' . e($fallbackText) . '</p>';
     }
 
     private function generateUniqueSlug(string $title): string

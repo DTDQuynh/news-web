@@ -42,15 +42,7 @@
             <span>{{ number_format($post->views_count) }} lượt xem</span>
         </div>
 
-        @if ($post->image_url)
-            <figure class="article-page__media">
-                <img
-                    src="{{ $post->image_url }}"
-                    alt="{{ $post->title }}"
-                    class="article-page__image"
-                >
-            </figure>
-        @endif
+
 
         <div class="article-page__tools" aria-label="Công cụ hỗ trợ đọc">
             <span>Cỡ chữ bài viết</span>

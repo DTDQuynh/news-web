@@ -28,7 +28,7 @@ class UpdatePostRequest extends FormRequest
             'summary' => 'nullable|string|max:500',
             'content' => 'required|string',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'status' => 'required|in:draft,published',
+            'status' => ['required',Rule::in(['pending','published','rejected'])],
         ];
     }
 
