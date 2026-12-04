@@ -64,7 +64,7 @@
                         </div>
                     </div>
 
-                    <h6 class="fw-bold mt-4 mb-3 text-primary">Cấu hình Bộ chọn dữ liệu (CSS Selectors)</h6>
+                    <h6 class="fw-bold mt-4 mb-3 text-primary">Cấu hình bộ chọn dữ liệu </h6>
 
                     <div class="mb-2">
                         <label class="form-label small">Selector Tiêu đề</label>

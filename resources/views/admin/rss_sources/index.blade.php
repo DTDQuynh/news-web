@@ -18,7 +18,7 @@
                 <tr>
                     <th style="width: 60px;">STT</th>
                     <th>Tên nguồn báo</th>
-                    <th>Chuyên mục</th>
+                    <th>Danh mục</th>
                     <th>URL Feed</th>
                     <th class="text-center">Chế độ đăng</th>
                     <th class="text-center">Trạng thái</th>

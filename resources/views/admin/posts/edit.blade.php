@@ -98,10 +98,7 @@
                             @enderror
                         </div>
 
-                        <div class="mb-3">
-                            <label for="rejected_reason" class="form-label fw-bold text-danger">Lý do từ chối (nếu có)</label>
-                            <textarea class="form-control" id="rejected_reason" name="rejected_reason" rows="2" placeholder="Nhập lý do không duyệt bài...">{{ old('rejected_reason', $post->rejected_reason) }}</textarea>
-                        </div>
+                    
 
                         <hr>
 

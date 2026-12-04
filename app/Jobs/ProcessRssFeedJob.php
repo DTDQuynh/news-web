@@ -79,7 +79,10 @@ class ProcessRssFeedJob implements ShouldQueue
                 }
 
                 $cleanText = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode($rawDescription, ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
-                $isPublished = $this->source->publish_mode === 'auto';
+
+                $isAuto = in_array($this->source->publish_mode, ['auto', 'published', 'auto_publish'], true);
+                $status = $isAuto ? 'published' : 'pending';
+                
 
                 $fullContent = $this->fetchFullContent($originalLink, $this->source->name);
                 $finalContent = $fullContent !== ''
@@ -92,11 +95,13 @@ class ProcessRssFeedJob implements ShouldQueue
                     'title' => Str::limit($title, 250, ''),
                     'slug' => $this->generateUniqueSlug($title),
                     'summary' => Str::limit($cleanText, 480),
-                    'content' => $fullContent,
+                    'content' => $finalContent,
                     'image_url' => $this->extractImage($item, $rawDescription),
                     'rss_source' => $this->source->name,
                     'original_link' => Str::limit($originalLink, 500, ''),
-                    'status'=>'pending',
+                    'status'=>$status,
+                    'is_published'=>$isAuto,
+                    'published_at'=> $isAuto ? now() : null,
                 ]);
 
                 $inserted++;
@@ -140,28 +145,28 @@ class ProcessRssFeedJob implements ShouldQueue
             }
 
             if ($crawler->filter($selector)->count() > 0) {
-                $contentHtml = '';
-                $crawler->filter($selector)->each(function (Crawler $node) use (&$contentHtml): void {
-                    $contentHtml .= $node->html() . "\n";
-                });
+        $node = $crawler->filter($selector);
 
-                
-
-                if ($crawler->filter($selector)->count() > 0) 
-                    {
-                        $contentHtml = '';
-                        $crawler->filter($selector)->each(function (Crawler $node) use (&$contentHtml): void {
-                            $contentHtml .= $node->html() . "\n";
-                        });
-                    return $this->cleanArticleHtml($contentHtml, $url);
-                    }
-            }
-        } catch (Throwable $e) {
-            Log::error("Lỗi cào bài gốc từ {$url}: " . $e->getMessage());
+        // Loại bỏ các khối rác/quảng cáo nếu có cấu hình strip_selectors
+        $stripSelectors = trim((string) ($this->source->strip_selectors ?? ''));
+        if ($stripSelectors !== '') {
+            $node->filter($stripSelectors)->each(function (Crawler $subNode) {
+                foreach ($subNode as $domElement) {
+                    $domElement->parentNode?->removeChild($domElement);
+                }
+            });
         }
 
-        return '';
+        // Lấy HTML nội dung và làm sạch thẻ rác
+        $contentHtml = $node->html();
+        return $this->cleanArticleHtml($contentHtml, $url);
     }
+} catch (Throwable $e) {
+    Log::error("Lỗi cào bài gốc từ {$url}: " . $e->getMessage());
+}
+
+return '';
+}
 
     
      //Hàm sửa đường dẫn ảnh tương đối và ảnh lazy-load 

@@ -32,5 +32,11 @@ class RssSource extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+
+    }
+
+    public function isAutoPublish():bool
+    {
+        return in_array($this->publish_mode,['auto','published','auto_publish','1', true], true);
     }
 }
