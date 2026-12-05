@@ -16,7 +16,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th style="width: 60px;">ID</th>
+                    <th style="width: 60px;">STT</th>
                     <th>Tên danh mục</th>
                     <th>Slug</th>
                     <th>Mô tả</th>
@@ -27,7 +27,7 @@
             <tbody>
                 @forelse ($categories as $category)
                     <tr>
-                        <td>{{ $category->id }}</td>
+                        <td>{{ $categories->total() - ($categories->firstItem() + $loop->index - 1) }}</td>
                         <td class="fw-semibold">{{ $category->name }}</td>
                         <td><code>{{ $category->slug }}</code></td>
                         <td class="text-muted small">{{ \Illuminate\Support\Str::limit($category->description, 60) ?: '—' }}</td>
